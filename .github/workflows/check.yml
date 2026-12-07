@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: check
   cancel-in-progress: false
@@ -35,3 +36,11 @@ jobs:
         with:
           path: seen.json
           key: seen-${{ github.run_id }}
+      - name: 60일 자동 멈춤 막기 (하루 한 번)
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H)" = "00" ] && [ "$(date -u +%M)" -lt 10 ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/check.yml/enable"
+          fi
